@@ -1,0 +1,14 @@
+title: Suspicious TCP Scan Pattern
+id: 556d817f-4591-4475-992a-87452818950d
+status: experimental
+description: Detects flows with very few packets and short duration typical for scanning.
+logsource:
+  category: network_traffic
+  product: nfstream
+detection:
+  selection:
+    Protocol: 6          # TCP
+    PacketCount|lte: 3   # Max 3 pakiety
+    Bytes|lte: 200       # Mały rozmiar
+  condition: selection
+level: medium

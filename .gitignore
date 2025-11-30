@@ -1,0 +1,53 @@
+# --- Python & Bytecode ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# --- Virtual Environments (venv) ---
+# Zalecane jest trzymanie środowiska w katalogu.venv lub venv wewnątrz projektu
+venv/
+env/
+.venv/
+.env
+
+# --- Project Data (Files that should not be committed) ---
+# Pliki z ruchem sieciowym (często bardzo duże)
+*.pcap
+*.pcapng
+*.cap
+
+# Bazy danych GeoIP (np. plik MaxMind, który ściągasz osobno)
+*.mmdb
+GeoLite2-City.mmdb
+
+# Zbiory danych (chyba że chcesz wersjonować małe próbki treningowe)
+*.csv
+# Opcjonalnie: zachowaj przykładowy plik, jeśli istnieje
+!data/sample_traffic.csv
+
+# --- Generated Artifacts (Output) ---
+# Wytrenowane modele Machine Learning (binarne)
+*.pkl
+*.joblib
+models/
+
+# Wygenerowane raporty
+report.html
+
+# Logi aplikacji (jeśli dodasz logowanie do pliku)
+*.log
+
+# --- Jupyter Notebooks ---
+# Checkpointy tworzone automatycznie przez Jupyter
+.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# --- IDE Settings (VSCode, PyCharm) ---
+.idea/
+.vscode/
+*.swp
+
+# --- OS Specific ---
+.DS_Store
+Thumbs.db
