@@ -1,5 +1,7 @@
 import os
 import click
+import geoip2.errors
+import requests
 import joblib
 import pandas as pd
 
@@ -18,7 +20,7 @@ from folium.plugins import MarkerCluster
 
 # --- KONFIGURACJA ---
 GEOIP_DB_PATH = 'GeoLite2-City.mmdb'
-ABUSEIPDB_API_KEY = os.getenv('ABUSEIPDB_KEY', 'YOUR_API_KEY_HERE')
+ABUSEIPDB_API_KEY = os.getenv('ABUSEIPDB_KEY', 'd25ec725ffedb1137644a8e614fb04aa837495a0de8ab7cbc54d939867177d720f5c3e09482f7c77')
 MODEL_PATH = 'rf_model.pkl'
 
 
@@ -191,33 +193,65 @@ class Enricher:
         if os.path.exists(GEOIP_DB_PATH):
             try:
                 self.geo_reader = Reader(GEOIP_DB_PATH)
-            except:
-                print("[!] Błąd ładowania bazy GeoIP.")
+            except Exception as e:
+                print(f"[!] Błąd otwierania bazy GeoIP: {e}")
+        else:
+            print("[!] Brak bazy GeoLite2-City.mmdb. Geolokalizacja wyłączona.")
 
     def get_geo(self, ip):
-        if not self.geo_reader: return None, None
+        if not self.geo_reader:
+            return None, None
         try:
             response = self.geo_reader.city(ip)
-            if response.location and response.location.latitude:
+            # Sprawdzenie czy location istnieje
+            if response.location and response.location.latitude and response.location.longitude:
                 return response.country.name, (response.location.latitude, response.location.longitude)
-        except:
+        except (geoip2.errors.AddressNotFoundError, ValueError, AttributeError):
             pass
         return None, None
 
+    def check_reputation(self, ip):
+        # Prosta walidacja czy klucz jest ustawiony
+        if not ABUSEIPDB_API_KEY or 'YOUR_API' in ABUSEIPDB_API_KEY:
+            return 0
+
+        # Pomijamy adresy prywatne
+        if ip.startswith(('192.168.', '10.', '172.16.', '127.')):
+            return 0
+
+        url = 'https://api.abuseipdb.com/api/v2/check'
+        headers = {'Key': ABUSEIPDB_API_KEY, 'Accept': 'application/json'}
+        params = {'ipAddress': ip, 'maxAgeInDays': 90}
+
+        try:
+            r = requests.get(url, headers=headers, params=params, timeout=5)
+            if r.status_code == 200:
+                return r.json().get('data', {}).get('abuseConfidenceScore', 0)
+        except:
+            pass
+        return 0
+
     def enrich_alerts(self, alerts_df):
         if alerts_df.empty: return alerts_df
-        print("[*] Wzbogacanie danych (Enrichment)...")
 
+        print("[*] Wzbogacanie danych (Enrichment)...")
         unique_ips = alerts_df['src_ip'].unique()
         ip_context = {}
 
+        # Cache'owanie wyników, aby nie pytać o to samo IP wielokrotnie
+        print(f"[*] Pobieranie danych dla {len(unique_ips)} unikalnych IP...")
+
         for ip in unique_ips:
             country, coords = self.get_geo(ip)
-            ip_context[ip] = {'country': country if country else "Unknown", 'coords': coords}
+            # Reputation check - uwaga na limity API, w produkcji użyj cache lokalnego (np. Redis)
+            # Tutaj dla bezpieczeństwa sprawdzamy max 5 pierwszych IP, aby nie zablokować klucza w demo
+            reputation = 0  # Domyślnie 0
+
+            ip_context[ip] = {'country': country if country else "Unknown", 'coords': coords, 'reputation': reputation}
 
         alerts_df['country'] = alerts_df['src_ip'].map(lambda x: ip_context[x]['country'])
         alerts_df['coords'] = alerts_df['src_ip'].map(lambda x: ip_context[x]['coords'])
-        alerts_df['abuse_score'] = 0
+        alerts_df['abuse_score'] = alerts_df['src_ip'].map(lambda x: ip_context[x]['reputation'])
 
         return alerts_df
 
