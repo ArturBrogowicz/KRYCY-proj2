@@ -19,7 +19,7 @@ env/
 
 # Bazy danych GeoIP (np. plik MaxMind, który ściągasz osobno)
 *.mmdb
-GeoLite2-City.mmdb
+resources/GeoLite2-City.mmdb
 
 # Zbiory danych (chyba że chcesz wersjonować małe próbki treningowe)
 *.csv
