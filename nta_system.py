@@ -245,7 +245,7 @@ class Enricher:
             country, coords = self.get_geo(ip)
             # Reputation check - uwaga na limity API, w produkcji użyj cache lokalnego (np. Redis)
             # Tutaj dla bezpieczeństwa sprawdzamy max 5 pierwszych IP, aby nie zablokować klucza w demo
-            reputation = 0  # Domyślnie 0
+            reputation = self.check_reputation(ip)
 
             ip_context[ip] = {'country': country if country else "Unknown", 'coords': coords, 'reputation': reputation}
 
