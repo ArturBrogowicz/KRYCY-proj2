@@ -7,8 +7,8 @@ logsource:
   product: nfstream
 detection:
   selection:
-    Protocol: 6          # TCP
-    PacketCount|lte: 3   # Max 3 pakiety
-    Bytes|lte: 200       # Mały rozmiar
+    Protocol: 6
+    PacketCount|lte: 3
+    Bytes|lte: 200
   condition: selection
 level: medium
