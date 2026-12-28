@@ -67,7 +67,9 @@ class MLManager:
         X = scan_df[self.features].fillna(0)
         X_scaled = self.scaler.transform(X)
 
-        probs = self.model.predict_proba(X_scaled)[:, 1]
+        # classes_ is sorted alphabetically, so look up the 'malicious' column explicitly
+        malicious_idx = list(self.model.classes_).index('malicious')
+        probs = self.model.predict_proba(X_scaled)[:, malicious_idx]
         scan_df['ml_confidence'] = probs
         scan_df['ml_prediction'] = (probs >= threshold).astype(int)
 
